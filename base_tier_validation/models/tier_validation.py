@@ -373,16 +373,18 @@ class TierValidation(models.AbstractModel):
         ) not in (self._state_to + [self._cancel_state])
 
     def write(self, vals):
-        self._tier_validation_check_state_on_write(vals)
-        self._tier_validation_check_write_allowed(vals)
-        self._tier_validation_check_write_remove_reviews(vals)
+        if not self.env.su:
+            self._tier_validation_check_state_on_write(vals)
+            self._tier_validation_check_write_allowed(vals)
+            self._tier_validation_check_write_remove_reviews(vals)
         return super().write(vals)
 
     def _write_multi(self, vals_list):
-        for rec, vals in zip(self, vals_list, strict=False):
-            if rec._tier_validation_state_field_is_computed:
-                rec._tier_validation_check_state_on_write(vals)
-                rec._tier_validation_check_write_remove_reviews(vals)
+        if not self.env.su:
+            for rec, vals in zip(self, vals_list, strict=False):
+                if rec._tier_validation_state_field_is_computed:
+                    rec._tier_validation_check_state_on_write(vals)
+                    rec._tier_validation_check_write_remove_reviews(vals)
         return super()._write_multi(vals_list)
 
     def _tier_validation_get_current_state_value(self):
